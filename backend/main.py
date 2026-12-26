@@ -71,7 +71,6 @@ def get_user_token(user_id: str, platform: str):
 def add_video_record(record: dict):
     videos = load_json(VIDEOS_DB_FILE, [])
     videos.insert(0, record)
-    # រក្សាទុកត្រឹម 30 វីដេអូចុងក្រោយ
     save_json(VIDEOS_DB_FILE, videos[:30])
 
 
@@ -81,7 +80,7 @@ class ScheduleConfig(BaseModel):
     topic: str
     time: str = "now"
     count: int = 1
-    duration_minutes: float = 1.0  # 0.5 ដល់ 30 នាទី
+    duration_minutes: float = 1.0  # 1 = 60s Reel/Short, 10 = 10m Full VDO
     platforms: list[str] = []
 
 
@@ -169,7 +168,7 @@ def facebook_callback(code: str, state: str):
     )
 
 
-# --- 4. AI Script, Title & Real Video Engine (FFmpeg + Edge-TTS) ---
+# --- 4. AI Script, Title & Low-RAM Video Engine (FFmpeg + Edge-TTS) ---
 def generate_viral_meta_and_script(topic: str, duration_minutes: float) -> dict:
     fallback_title = f"ញាំ {topic} ឆ្ងាញ់ខ្លាំងណាស់! 🤤"
     fallback_desc = f"មុខម្ហូបប្រចាំថ្ងៃ៖ {topic}\n#Shorts #Reels #FoodKH #ញាំអី"
@@ -202,21 +201,19 @@ def generate_viral_meta_and_script(topic: str, duration_minutes: float) -> dict:
 
 
 def create_background_image(output_img: str):
-    # បង្កើតផ្ទៃខាងក្រោយ 720x1280 (ទំហំ 9:16 សម្រាប់ Shorts/Reels)
-    img = Image.new("RGB", (720, 1280), color=(24, 18, 16))
+    # បន្ថយទំហំមក 480x854 (9:16) ដើម្បីកុំឱ្យលើស RAM 512MB លើ Render Free Tier
+    img = Image.new("RGB", (480, 854), color=(24, 18, 16))
     draw = ImageDraw.Draw(img)
-    # ពណ៌ទឹកក្រូច-មាស Gradient ងាយៗ
-    for y in range(1280):
-        r = min(255, int(25 + (y / 1280) * 180))
-        g = min(255, int(18 + (y / 1280) * 80))
-        b = min(255, int(16 + (y / 1280) * 20))
-        draw.line([(0, y), (720, y)], fill=(r, g, b))
-    draw.rounded_rectangle([60, 420, 660, 860], radius=40, fill=(20, 20, 20), outline=(255, 165, 0), width=6)
+    for y in range(854):
+        r = min(255, int(25 + (y / 854) * 180))
+        g = min(255, int(18 + (y / 854) * 80))
+        b = min(255, int(16 + (y / 854) * 20))
+        draw.line([(0, y), (480, y)], fill=(r, g, b))
+    draw.rounded_rectangle([40, 280, 440, 580], radius=30, fill=(20, 20, 20), outline=(255, 165, 0), width=4)
     img.save(output_img)
 
 
-def create_real_video(topic: str, script: str, duration_minutes: float, index: int) -> str:
-    # កំណត់ប្រវែងអតិបរមា 30 នាទី (1800 វិនាទី)
+def create_real_video(topic: str, script: str, duration_minutes: float, index: int) -> tuple[str, str]:
     duration_minutes = max(0.5, min(30.0, float(duration_minutes)))
     target_seconds = int(duration_minutes * 60)
 
@@ -226,32 +223,29 @@ def create_real_video(topic: str, script: str, duration_minutes: float, index: i
     audio_path = os.path.join(VIDEOS_DIR, f"temp_{timestamp}_{index}.mp3")
     bg_path = os.path.join(VIDEOS_DIR, f"temp_{timestamp}_{index}.png")
 
-    # ១. បង្កើតរូបភាពផ្ទៃខាងក្រោយ
     create_background_image(bg_path)
 
-    # ២. បង្កើតសំឡេងនិយាយខ្មែរដោយ Edge-TTS
     async def make_tts():
         communicate = edge_tts.Communicate(script, voice="km-KH-PisethNeural")
         await communicate.save(audio_path)
 
     asyncio.run(make_tts())
 
-    # ៣. ប្រើ FFmpeg ផ្គុំរូបភាព + សំឡេង ទៅជា MP4 តាមនាទីដែលបានជ្រើសរើស
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
     cmd = [
         ffmpeg_exe, "-y",
-        "-loop", "1", "-i", bg_path,
+        "-loop", "1", "-framerate", "2", "-i", bg_path,
         "-stream_loop", "-1", "-i", audio_path,
         "-t", str(target_seconds),
         "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage",
-        "-c:a", "aac", "-b:a", "96k",
+        "-threads", "1", "-r", "2",
+        "-c:a", "aac", "-b:a", "64k",
         "-pix_fmt", "yuv420p",
         "-shortest",
         video_path
     ]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # លុបឯកសារបណ្តោះអាសន្ន
     for tmp in (audio_path, bg_path):
         if os.path.exists(tmp):
             os.remove(tmp)
