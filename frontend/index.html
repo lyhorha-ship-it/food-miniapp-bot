@@ -13,15 +13,16 @@
     h2 { margin: 0 0 12px; font-size: 17px; color: #ff9f43; }
     label { display: block; margin-top: 10px; font-size: 13px; color: #ccc; }
     input, select { width: 100%; padding: 10px; margin-top: 6px; border-radius: 8px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 15px; }
-    .row { display: flex; gap: 10px; }
-    .row > div { flex: 1; }
     .checkbox-group { display: flex; gap: 16px; margin-top: 10px; }
     .checkbox-group label { display: flex; align-items: center; gap: 6px; margin: 0; color: #fff; font-size: 14px; }
     .checkbox-group input { width: auto; margin: 0; }
     button { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 8px; }
-    .tab-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .tab-row, .mode-row { display: flex; gap: 10px; margin-top: 8px; }
+    .tab-row { margin-bottom: 14px; margin-top: 0; }
     .tab-btn { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #444; background: #252525; color: #ccc; font-weight: 700; cursor: pointer; margin-top: 0; }
     .tab-btn.active { background: linear-gradient(90deg, #ff7b00, #ffb703); color: #111; border-color: transparent; }
+    .mode-btn { flex: 1; padding: 14px 10px; border-radius: 10px; border: 2px solid #444; background: #2a2a2a; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 0; transition: 0.2s; }
+    .mode-btn.active { border-color: #64dd17; background: #1b3a1b; color: #64dd17; }
     .btn-yt { background: #e52d27; color: #fff; }
     .btn-fb { background: #1877f2; color: #fff; }
     .btn-now { background: linear-gradient(90deg, #00c853, #64dd17); color: #111; font-size: 16px; margin-top: 14px; }
@@ -52,28 +53,17 @@
     <label>មុខម្ហូប / ប្រធានបទ</label>
     <input type="text" id="nowTopic" value="នំបញ្ចុកសម្លខ្មែរដាក់ម្ទេសច្រើន" />
 
-    <div class="row">
-      <div>
-        <label>ចំនួនវីដេអូ</label>
-        <select id="nowCount">
-          <option value="1" selected>1 វីដេអូ</option>
-          <option value="2">2 វីដេអូ</option>
-          <option value="3">3 វីដេអូ</option>
-        </select>
-      </div>
-      <div>
-        <label>ប្រវែងវីដេអូ (នាទី)</label>
-        <select id="nowDuration">
-          <option value="0.5" selected>30 វិនាទី (0.5 នាទី)</option>
-          <option value="1">1 នាទី</option>
-          <option value="3">3 នាទី</option>
-          <option value="5">5 នាទី</option>
-          <option value="10">10 នាទី</option>
-          <option value="15">15 នាទី</option>
-          <option value="20">20 នាទី</option>
-          <option value="30">30 នាទី</option>
-        </select>
-      </div>
+    <label>ចំនួនវីដេអូ</label>
+    <select id="nowCount">
+      <option value="1" selected>1 វីដេអូ</option>
+      <option value="2">2 វីដេអូ</option>
+      <option value="3">3 វីដេអូ</option>
+    </select>
+
+    <label>ជ្រើសរើសប្រភេទវីដេអូ</label>
+    <div class="mode-row">
+      <button id="nowBtnShort" class="mode-btn active" onclick="selectDuration('now', 1)">📱 Reel / Short<br><small>(60 វិនាទី)</small></button>
+      <button id="nowBtnFull" class="mode-btn" onclick="selectDuration('now', 10)">🎬 Full VDO<br><small>(10 នាទី)</small></button>
     </div>
 
     <label>ជ្រើសរើស Platform (មិនធីក = គ្រាន់តែបង្កើតទុកមើល)</label>
@@ -96,29 +86,18 @@
     <label>ម៉ោងត្រូវបង្កើត និងផុស (ICT)</label>
     <input type="time" id="scheduleTime" value="11:30" />
 
-    <div class="row">
-      <div>
-        <label>ចំនួនវីដេអូ</label>
-        <select id="videoCount">
-          <option value="1">1 វីដេអូ</option>
-          <option value="2" selected>2 វីដេអូ</option>
-          <option value="3">3 វីដេអូ</option>
-          <option value="5">5 វីដេអូ</option>
-        </select>
-      </div>
-      <div>
-        <label>ប្រវែងវីដេអូ (នាទី)</label>
-        <select id="autoDuration">
-          <option value="0.5">30 វិនាទី</option>
-          <option value="1" selected>1 នាទី</option>
-          <option value="3">3 នាទី</option>
-          <option value="5">5 នាទី</option>
-          <option value="10">10 នាទី</option>
-          <option value="15">15 នាទី</option>
-          <option value="20">20 នាទី</option>
-          <option value="30">30 នាទី</option>
-        </select>
-      </div>
+    <label>ចំនួនវីដេអូ</label>
+    <select id="videoCount">
+      <option value="1">1 វីដេអូ</option>
+      <option value="2" selected>2 វីដេអូ</option>
+      <option value="3">3 វីដេអូ</option>
+      <option value="5">5 វីដេអូ</option>
+    </select>
+
+    <label>ជ្រើសរើសប្រភេទវីដេអូ</label>
+    <div class="mode-row">
+      <button id="autoBtnShort" class="mode-btn active" onclick="selectDuration('auto', 1)">📱 Reel / Short<br><small>(60 វិនាទី)</small></button>
+      <button id="autoBtnFull" class="mode-btn" onclick="selectDuration('auto', 10)">🎬 Full VDO<br><small>(10 នាទី)</small></button>
     </div>
 
     <label>ជ្រើសរើស Platform សម្រាប់ Auto-Post</label>
@@ -154,12 +133,27 @@
     const API_BASE = "https://food-miniapp-bot.onrender.com";
     const userId = String(tg.initDataUnsafe?.user?.id || "admin");
 
+    let nowDuration = 1;   // Default: Reel/Short (60 វិនាទី = 1 នាទី)
+    let autoDuration = 1;  // Default: Reel/Short (60 វិនាទី = 1 នាទី)
+
     function switchTab(tab) {
       const isNow = tab === 'now';
       document.getElementById('sectionNow').classList.toggle('hidden', !isNow);
       document.getElementById('sectionAuto').classList.toggle('hidden', isNow);
       document.getElementById('tabNow').classList.toggle('active', isNow);
       document.getElementById('tabAuto').classList.toggle('active', !isNow);
+    }
+
+    function selectDuration(section, minutes) {
+      if (section === 'now') {
+        nowDuration = minutes;
+        document.getElementById('nowBtnShort').classList.toggle('active', minutes === 1);
+        document.getElementById('nowBtnFull').classList.toggle('active', minutes === 10);
+      } else {
+        autoDuration = minutes;
+        document.getElementById('autoBtnShort').classList.toggle('active', minutes === 1);
+        document.getElementById('autoBtnFull').classList.toggle('active', minutes === 10);
+      }
     }
 
     async function checkStatus() {
@@ -181,7 +175,7 @@
           document.getElementById('scheduleTime').value = data.schedule.time;
           document.getElementById('videoCount').value = data.schedule.count;
           if (data.schedule.duration_minutes) {
-            document.getElementById('autoDuration').value = data.schedule.duration_minutes;
+            selectDuration('auto', data.schedule.duration_minutes >= 10 ? 10 : 1);
           }
         }
       } catch (e) {
@@ -201,7 +195,7 @@
         listEl.innerHTML = data.videos.map(v => `
           <div class="video-item">
             <div class="video-title">${v.title}</div>
-            <div class="video-meta">ប្រវែង: ${v.duration_minutes} នាទី | ${v.created_at}</div>
+            <div class="video-meta">ប្រភេទ: ${v.duration_minutes >= 10 ? 'Full VDO (10 នាទី)' : 'Reel / Short (60 វិនាទី)'} | ${v.created_at}</div>
             <video controls src="${v.url}"></video>
             <a class="dl-link" href="${v.url}" download target="_blank">⬇️ ទាញយក MP4</a>
           </div>
@@ -216,19 +210,20 @@
     }
 
     async function generateNow() {
+      const label = nowDuration === 10 ? "Full VDO (10 នាទី)" : "Reel / Short (60 វិនាទី)";
       const payload = {
         user_id: userId,
         topic: document.getElementById('nowTopic').value,
         time: "now",
         count: parseInt(document.getElementById('nowCount').value),
-        duration_minutes: parseFloat(document.getElementById('nowDuration').value),
+        duration_minutes: nowDuration,
         platforms: [
           ...(document.getElementById('nowYT').checked ? ['youtube'] : []),
           ...(document.getElementById('nowFB').checked ? ['facebook'] : [])
         ]
       };
       const statusEl = document.getElementById('nowStatus');
-      statusEl.innerText = "⏳ កំពុងផ្ញើបញ្ជាបង្កើតវីដេអូ...";
+      statusEl.innerText = `⏳ កំពុងផ្ញើបញ្ជាបង្កើត ${label}...`;
       try {
         const res = await fetch(`${API_BASE}/api/generate-now`, {
           method: "POST",
@@ -236,7 +231,7 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        statusEl.innerText = `✅ ${data.message}\nសូមរង់ចាំ 10–30 វិនាទី រួចចុច «🔄 Refresh» នៅផ្នែកខាងក្រោមដើម្បីមើលវីដេអូ!`;
+        statusEl.innerText = `✅ ${data.message}\nសូមរង់ចាំ រួចចុច «🔄 Refresh» នៅផ្នែកខាងក្រោមដើម្បីមើលវីដេអូ!`;
         setTimeout(loadVideos, 15000);
       } catch (e) {
         statusEl.innerText = "⚠️ មិនអាចភ្ជាប់ទៅ Server Backend បានទេ។";
@@ -244,12 +239,13 @@
     }
 
     async function saveSchedule() {
+      const label = autoDuration === 10 ? "Full VDO (10 នាទី)" : "Reel / Short (60 វិនាទី)";
       const payload = {
         user_id: userId,
         topic: document.getElementById('topic').value,
         time: document.getElementById('scheduleTime').value,
         count: parseInt(document.getElementById('videoCount').value),
-        duration_minutes: parseFloat(document.getElementById('autoDuration').value),
+        duration_minutes: autoDuration,
         platforms: [
           ...(document.getElementById('postYT').checked ? ['youtube'] : []),
           ...(document.getElementById('postFB').checked ? ['facebook'] : [])
@@ -263,7 +259,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        statusEl.innerText = `✅ បានកំណត់រួចរាល់!\n${payload.count} វីដេអូ (${payload.duration_minutes} នាទី) នៅម៉ោង ${payload.time}`;
+        statusEl.innerText = `✅ បានកំណត់រួចរាល់!\n${payload.count} វីដេអូ (${label}) នៅម៉ោង ${payload.time}`;
       } catch (e) {
         statusEl.innerText = "⚠️ មិនអាចភ្ជាប់ទៅ Server Backend បានទេ។";
       }
