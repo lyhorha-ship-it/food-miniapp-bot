@@ -190,7 +190,7 @@ def generate_viral_meta_and_script(topic: str, duration_minutes: float) -> dict:
         )
         res = model.generate_content(prompt)
         raw = res.text.strip().replace("```json", "").replace("```", "").strip()
-        data = json.loads(raw)
+        data = json.loads(raw, strict=False)
         return {
             "title": str(data.get("title", fallback_title))[:95],
             "description": str(data.get("description", fallback_desc)),
