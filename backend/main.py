@@ -2,7 +2,7 @@ import os
 import json
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, HTMLResponse
 from pydantic import BaseModel
@@ -62,7 +62,7 @@ def get_user_token(user_id: str, platform: str):
 class ScheduleConfig(BaseModel):
     user_id: str
     topic: str
-    time: str  # "HH:MM"
+    time: str  # "HH:MM" ឬ "now"
     count: int
     platforms: list[str]
 
@@ -129,7 +129,6 @@ def facebook_callback(code: str, state: str):
         "code": code
     }).json()
 
-    # ទាញយក Page ID និង Page Access Token ដំបូង
     user_token = token_res.get("access_token")
     if user_token:
         pages_res = requests.get("https://graph.facebook.com/v21.0/me/accounts", params={
@@ -254,6 +253,17 @@ def set_schedule(cfg: ScheduleConfig):
     schedules[cfg.user_id] = cfg.model_dump()
     save_json(SCHEDULES_FILE, schedules)
     return {"status": "ok", "message": f"Scheduled {cfg.count} videos daily at {cfg.time}"}
+
+
+# --- 6. Generate Now API (បង្កើត & ផុសភ្លាមៗ) ---
+@app.post("/api/generate-now")
+def generate_now(cfg: ScheduleConfig, background_tasks: BackgroundTasks):
+    background_tasks.add_task(run_auto_job, cfg)
+    return {
+        "status": "ok",
+        "message": f"Started creating {cfg.count} video(s) for '{cfg.topic}'"
+    }
+
 
 @app.get("/")
 def root():
