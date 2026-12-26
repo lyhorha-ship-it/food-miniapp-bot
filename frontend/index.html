@@ -17,25 +17,53 @@
     .checkbox-group label { display: flex; align-items: center; gap: 6px; margin: 0; color: #fff; font-size: 14px; }
     .checkbox-group input { width: auto; margin: 0; }
     button { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 8px; }
+    .tab-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .tab-btn { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #444; background: #252525; color: #ccc; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: linear-gradient(90deg, #ff7b00, #ffb703); color: #111; border-color: transparent; }
     .btn-yt { background: #e52d27; color: #fff; }
     .btn-fb { background: #1877f2; color: #fff; }
+    .btn-now { background: linear-gradient(90deg, #00c853, #64dd17); color: #111; font-size: 16px; margin-top: 14px; }
     .btn-save { background: linear-gradient(90deg, #ff7b00, #ffb703); color: #111; margin-top: 14px; }
     .connected { background: #16a34a !important; color: #fff !important; }
-    .status { text-align: center; font-size: 13px; color: #4ade80; margin-top: 10px; line-height: 1.5; }
+    .status { text-align: center; font-size: 13px; color: #4ade80; margin-top: 10px; line-height: 1.5; white-space: pre-line; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
 
-  <!-- ផ្នែកទី ១: ប៊ូតុងភ្ជាប់ YouTube & Facebook -->
-  <div class="card">
-    <h2>🔗 ភ្ជាប់គណនីបណ្តាញសង្គម</h2>
-    <button id="btnYT" class="btn-yt" onclick="connectPlatform('youtube')">▶️ ភ្ជាប់ YouTube Shorts</button>
-    <button id="btnFB" class="btn-fb" onclick="connectPlatform('facebook')">📘 ភ្ជាប់ Facebook Reels</button>
+  <!-- ប៊ូតុងប្តូរផ្ទាំងទាំង ២ -->
+  <div class="tab-row">
+    <button id="tabNow" class="tab-btn active" onclick="switchTab('now')">🚀 បង្កើតភ្លាមៗ</button>
+    <button id="tabAuto" class="tab-btn" onclick="switchTab('auto')">⏰ កំណត់ម៉ោង Auto</button>
   </div>
 
-  <!-- ផ្នែកទី ២: កំណត់ម៉ោង និងចំនួនវីដេអូ Auto -->
-  <div class="card">
-    <h2>🍜 កំណត់ម៉ោងបង្កើតវីដេអូ Auto</h2>
+  <!-- ផ្ទាំងទី ១: បង្កើតវីដេអូភ្លាមៗ (បើកមកឃើញភ្លាម) -->
+  <div id="sectionNow" class="card">
+    <h2>🎬 បង្កើតវីដេអូ & ផុសឥឡូវនេះ</h2>
+
+    <label>មុខម្ហូប / ប្រធានបទ</label>
+    <input type="text" id="nowTopic" value="នំបញ្ចុកសម្លខ្មែរដាក់ម្ទេសច្រើន" />
+
+    <label>ចំនួនវីដេអូត្រូវបង្កើត</label>
+    <select id="nowCount">
+      <option value="1" selected>1 វីដេអូ</option>
+      <option value="2">2 វីដេអូ</option>
+      <option value="3">3 វីដេអូ</option>
+    </select>
+
+    <label>ជ្រើសរើស Platform សម្រាប់ផុស</label>
+    <div class="checkbox-group">
+      <label><input type="checkbox" id="nowYT" checked /> YouTube Shorts</label>
+      <label><input type="checkbox" id="nowFB" checked /> Facebook Reels</label>
+    </div>
+
+    <button class="btn-now" onclick="generateNow()">🚀 បង្កើត & ផុសឥឡូវនេះ</button>
+    <div class="status" id="nowStatus"></div>
+  </div>
+
+  <!-- ផ្ទាំងទី ២: កំណត់ម៉ោង Auto (លាក់ទុក ចុចប៊ូតុងទើបចេញ) -->
+  <div id="sectionAuto" class="card hidden">
+    <h2>⏰ កំណត់ម៉ោងបង្កើត និងផុស Auto</h2>
 
     <label>មុខម្ហូប / ប្រធានបទ (បំបែកដោយសញ្ញាក្បៀស)</label>
     <input type="text" id="topic" value="នំបញ្ចុកសម្លខ្មែរ, មីហឹរ ASMR, សាច់អាំងទឹកជ្រលក់" />
@@ -61,13 +89,28 @@
     <div class="status" id="status"></div>
   </div>
 
+  <!-- ផ្នែកភ្ជាប់គណនី YouTube & Facebook -->
+  <div class="card">
+    <h2>🔗 ភ្ជាប់គណនីបណ្តាញសង្គម</h2>
+    <button id="btnYT" class="btn-yt" onclick="connectPlatform('youtube')">▶️ ភ្ជាប់ YouTube Shorts</button>
+    <button id="btnFB" class="btn-fb" onclick="connectPlatform('facebook')">📘 ភ្ជាប់ Facebook Reels</button>
+  </div>
+
   <script>
     const tg = window.Telegram.WebApp;
     tg.expand();
 
-    // ប្តូរ URL នេះទៅកាន់ HTTPS Backend របស់អ្នក
+    // ប្តូរ URL នេះទៅកាន់ HTTPS Backend ពី Render.com របស់អ្នក
     const API_BASE = "https://your-server-domain.com";
     const userId = String(tg.initDataUnsafe?.user?.id || "admin");
+
+    function switchTab(tab) {
+      const isNow = tab === 'now';
+      document.getElementById('sectionNow').classList.toggle('hidden', !isNow);
+      document.getElementById('sectionAuto').classList.toggle('hidden', isNow);
+      document.getElementById('tabNow').classList.toggle('active', isNow);
+      document.getElementById('tabAuto').classList.toggle('active', !isNow);
+    }
 
     async function checkStatus() {
       try {
@@ -98,6 +141,32 @@
       tg.openLink(authUrl);
     }
 
+    async function generateNow() {
+      const payload = {
+        user_id: userId,
+        topic: document.getElementById('nowTopic').value,
+        time: "now",
+        count: parseInt(document.getElementById('nowCount').value),
+        platforms: [
+          ...(document.getElementById('nowYT').checked ? ['youtube'] : []),
+          ...(document.getElementById('nowFB').checked ? ['facebook'] : [])
+        ]
+      };
+      const statusEl = document.getElementById('nowStatus');
+      statusEl.innerText = "⏳ កំពុងបង្កើតវីដេអូ និងផុស...";
+      try {
+        const res = await fetch(`${API_BASE}/api/generate-now`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        statusEl.innerText = `✅ បានចាប់ផ្តើមបង្កើត ${payload.count} វីដេអូភ្លាមៗ!\n${data.message || ""}`;
+      } catch (e) {
+        statusEl.innerText = "⚠️ មិនទាន់អាចភ្ជាប់ទៅ Server Backend បានទេ។ សូមពិនិត្យ API_BASE។";
+      }
+    }
+
     async function saveSchedule() {
       const payload = {
         user_id: userId,
@@ -109,7 +178,6 @@
           ...(document.getElementById('postFB').checked ? ['facebook'] : [])
         ]
       };
-
       const statusEl = document.getElementById('status');
       statusEl.innerText = "⏳ កំពុងរក្សាទុក...";
       try {
@@ -120,8 +188,7 @@
         });
         statusEl.innerText = `✅ បានកំណត់រួចរាល់!\nប្រព័ន្ធនឹងបង្កើត ${payload.count} វីដេអូ នៅម៉ោង ${payload.time} រៀងរាល់ថ្ងៃ`;
       } catch (e) {
-        tg.sendData(JSON.stringify(payload));
-        statusEl.innerText = "✅ បានផ្ញើការកំណត់ទៅ Bot!";
+        statusEl.innerText = "⚠️ មិនទាន់អាចភ្ជាប់ទៅ Server Backend បានទេ។";
       }
     }
 
