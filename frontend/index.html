@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Food Video Studio</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Kantumruy Pro', sans-serif; }
+    body { background: #121212; color: #f5f5f5; margin: 0; padding: 14px; }
+    .card { background: #1e1e1e; border-radius: 14px; padding: 16px; margin-bottom: 14px; border: 1px solid #303030; }
+    h2 { margin: 0 0 12px; font-size: 17px; color: #ff9f43; }
+    label { display: block; margin-top: 10px; font-size: 13px; color: #ccc; }
+    input, select { width: 100%; padding: 10px; margin-top: 6px; border-radius: 8px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 15px; }
+    .checkbox-group { display: flex; gap: 16px; margin-top: 10px; }
+    .checkbox-group label { display: flex; align-items: center; gap: 6px; margin: 0; color: #fff; font-size: 14px; }
+    .checkbox-group input { width: auto; margin: 0; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 8px; }
+    .btn-yt { background: #e52d27; color: #fff; }
+    .btn-fb { background: #1877f2; color: #fff; }
+    .btn-save { background: linear-gradient(90deg, #ff7b00, #ffb703); color: #111; margin-top: 14px; }
+    .connected { background: #16a34a !important; color: #fff !important; }
+    .status { text-align: center; font-size: 13px; color: #4ade80; margin-top: 10px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+  <!-- ផ្នែកទី ១: ប៊ូតុងភ្ជាប់ YouTube & Facebook -->
+  <div class="card">
+    <h2>🔗 ភ្ជាប់គណនីបណ្តាញសង្គម</h2>
+    <button id="btnYT" class="btn-yt" onclick="connectPlatform('youtube')">▶️ ភ្ជាប់ YouTube Shorts</button>
+    <button id="btnFB" class="btn-fb" onclick="connectPlatform('facebook')">📘 ភ្ជាប់ Facebook Reels</button>
+  </div>
+
+  <!-- ផ្នែកទី ២: កំណត់ម៉ោង និងចំនួនវីដេអូ Auto -->
+  <div class="card">
+    <h2>🍜 កំណត់ម៉ោងបង្កើតវីដេអូ Auto</h2>
+
+    <label>មុខម្ហូប / ប្រធានបទ (បំបែកដោយសញ្ញាក្បៀស)</label>
+    <input type="text" id="topic" value="នំបញ្ចុកសម្លខ្មែរ, មីហឹរ ASMR, សាច់អាំងទឹកជ្រលក់" />
+
+    <label>ម៉ោងត្រូវបង្កើត និងផុស (ICT)</label>
+    <input type="time" id="scheduleTime" value="11:30" />
+
+    <label>ចំនួនវីដេអូក្នុងមួយលើក</label>
+    <select id="videoCount">
+      <option value="1">1 វីដេអូ</option>
+      <option value="2" selected>2 វីដេអូ</option>
+      <option value="3">3 វីដេអូ</option>
+      <option value="5">5 វីដេអូ</option>
+    </select>
+
+    <label>ជ្រើសរើស Platform សម្រាប់ Auto-Post</label>
+    <div class="checkbox-group">
+      <label><input type="checkbox" id="postYT" checked /> YouTube Shorts</label>
+      <label><input type="checkbox" id="postFB" checked /> Facebook Reels</label>
+    </div>
+
+    <button class="btn-save" onclick="saveSchedule()">💾 រក្សាទុក និងបើកដំណើរការ Auto</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    // ប្តូរ URL នេះទៅកាន់ HTTPS Backend របស់អ្នក
+    const API_BASE = "https://your-server-domain.com";
+    const userId = String(tg.initDataUnsafe?.user?.id || "admin");
+
+    async function checkStatus() {
+      try {
+        const res = await fetch(`${API_BASE}/api/status/${userId}`);
+        const data = await res.json();
+        if (data.youtube_connected) {
+          const btn = document.getElementById('btnYT');
+          btn.innerText = "✅ បានភ្ជាប់ YouTube Shorts រួចរាល់";
+          btn.classList.add('connected');
+        }
+        if (data.facebook_connected) {
+          const btn = document.getElementById('btnFB');
+          btn.innerText = "✅ បានភ្ជាប់ Facebook Reels រួចរាល់";
+          btn.classList.add('connected');
+        }
+        if (data.schedule) {
+          document.getElementById('topic').value = data.schedule.topic;
+          document.getElementById('scheduleTime').value = data.schedule.time;
+          document.getElementById('videoCount').value = data.schedule.count;
+        }
+      } catch (e) {
+        console.log("មិនទាន់អាចភ្ជាប់ទៅ Backend:", e);
+      }
+    }
+
+    function connectPlatform(platform) {
+      const authUrl = `${API_BASE}/auth/${platform}?user_id=${userId}`;
+      tg.openLink(authUrl);
+    }
+
+    async function saveSchedule() {
+      const payload = {
+        user_id: userId,
+        topic: document.getElementById('topic').value,
+        time: document.getElementById('scheduleTime').value,
+        count: parseInt(document.getElementById('videoCount').value),
+        platforms: [
+          ...(document.getElementById('postYT').checked ? ['youtube'] : []),
+          ...(document.getElementById('postFB').checked ? ['facebook'] : [])
+        ]
+      };
+
+      const statusEl = document.getElementById('status');
+      statusEl.innerText = "⏳ កំពុងរក្សាទុក...";
+      try {
+        await fetch(`${API_BASE}/api/schedule`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        statusEl.innerText = `✅ បានកំណត់រួចរាល់!\nប្រព័ន្ធនឹងបង្កើត ${payload.count} វីដេអូ នៅម៉ោង ${payload.time} រៀងរាល់ថ្ងៃ`;
+      } catch (e) {
+        tg.sendData(JSON.stringify(payload));
+        statusEl.innerText = "✅ បានផ្ញើការកំណត់ទៅ Bot!";
+      }
+    }
+
+    checkStatus();
+  </script>
+</body>
+</html>
